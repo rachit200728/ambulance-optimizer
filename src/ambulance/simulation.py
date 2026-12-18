@@ -40,7 +40,7 @@ def simulate(matrix, locations, emergencies, policy="nearest", demand=None, alph
             else:
                 amb = min(free, key=lambda i: matrix[locations[i]][e.node])
         else:
-            amb = min(range(n_amb), key=lambda i: free_at[i])
+            amb = min(range(n_amb), key=lambda i: free_at[i]+ matrix[locations[i]][e.node])
 
         start = max(free_at[amb], e.time)
         wait = start - e.time
