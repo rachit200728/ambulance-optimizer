@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -7,6 +7,8 @@ import numpy as np
 class SimResult:
     response_times: list  # wait + travel, one value per emergency
     waits: list           # time spent waiting for any ambulance to be free
+    events: list = field(default_factory=list)
+    # each event: (emergency, ambulance_index, start, arrival, done)
 
 
 def simulate(matrix, locations, emergencies):
@@ -15,6 +17,7 @@ def simulate(matrix, locations, emergencies):
     free_at = [0.0] * n_amb
     response_times = []
     waits = []
+    events = []
 
     for e in emergencies:
         free = [i for i in range(n_amb) if free_at[i] <= e.time]
@@ -31,8 +34,9 @@ def simulate(matrix, locations, emergencies):
         response_times.append(wait + travel)
         waits.append(wait)
         free_at[amb] = start + travel + e.service_time
+        events.append((e, amb, start, start + travel, free_at[amb]))
 
-    return SimResult(response_times, waits)
+    return SimResult(response_times, waits, events)
 
 
 def summarize(result, threshold=8):

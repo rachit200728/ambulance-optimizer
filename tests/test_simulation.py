@@ -35,3 +35,15 @@ def test_summarize():
     assert s["avg_response"] == 7
     assert s["pct_within"] == 50
     assert s["pct_delayed"] == 50
+
+def test_events_are_recorded():
+    matrix = np.array([[0, 5], [5, 0]], dtype=float)
+    ems = [
+        Emergency(time=0, node=1, service_time=10),
+        Emergency(time=1, node=1, service_time=10),
+    ]
+    result = simulate(matrix, [0], ems)
+    _, amb, start, arrival, done = result.events[0]
+    assert (amb, start, arrival, done) == (0, 0, 5, 15)
+    _, amb, start, arrival, done = result.events[1]
+    assert (amb, start, arrival, done) == (0, 15, 20, 30)
