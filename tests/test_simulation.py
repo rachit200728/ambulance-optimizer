@@ -47,3 +47,19 @@ def test_events_are_recorded():
     assert (amb, start, arrival, done) == (0, 0, 5, 15)
     _, amb, start, arrival, done = result.events[1]
     assert (amb, start, arrival, done) == (0, 15, 20, 30)
+
+
+def test_coverage_policy_with_zero_alpha_matches_nearest():
+    from ambulance.city import build_city, travel_time_matrix
+    from ambulance.emergencies import generate_emergencies
+    from ambulance.placement import get_demand
+
+    G = build_city()
+    matrix = travel_time_matrix(G)
+    demand = get_demand(G)
+    locs = [7, 17, 19, 22, 33, 45, 50, 62]
+    ems = generate_emergencies(G, rate_per_hour=15, hours=48, seed=2)
+
+    a = simulate(matrix, locs, ems, policy="nearest")
+    b = simulate(matrix, locs, ems, policy="coverage", demand=demand, alpha=0)
+    assert a.response_times == b.response_times

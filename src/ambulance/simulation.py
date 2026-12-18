@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from ambulance.placement import weighted_avg_time
 
 @dataclass
 class SimResult:
@@ -10,8 +11,19 @@ class SimResult:
     events: list = field(default_factory=list)
     # each event: (emergency, ambulance_index, start, arrival, done)
 
+def _pick_with_coverage(matrix, locations, free, node, demand, alpha):
+    """Choose among free ambulances using travel time + coverage penalty."""
+    base_cost = weighted_avg_time(matrix, demand, [locations[i] for i in free])
+    best, best_score = None, float("inf")
+    for i in free:
+        rest = [locations[j] for j in free if j != i]
+        coverage_loss = weighted_avg_time(matrix, demand, rest) - base_cost
+        score = matrix[locations[i]][node] + alpha * coverage_loss
+        if score < best_score:
+            best, best_score = i, score
+    return best
 
-def simulate(matrix, locations, emergencies):
+def simulate(matrix, locations, emergencies, policy="nearest", demand=None, alpha=1.0):
     """Nearest-free-ambulance dispatch. Emergencies must be sorted by time."""
     n_amb = len(locations)
     free_at = [0.0] * n_amb
@@ -23,7 +35,10 @@ def simulate(matrix, locations, emergencies):
         free = [i for i in range(n_amb) if free_at[i] <= e.time]
 
         if free:
-            amb = min(free, key=lambda i: matrix[locations[i]][e.node])
+            if policy == "coverage" and len(free) > 1:
+                amb = _pick_with_coverage(matrix, locations, free, e.node, demand, alpha)
+            else:
+                amb = min(free, key=lambda i: matrix[locations[i]][e.node])
         else:
             amb = min(range(n_amb), key=lambda i: free_at[i])
 
