@@ -1,0 +1,37 @@
+import numpy as np
+
+from ambulance.emergencies import Emergency
+from ambulance.simulation import SimResult, simulate, summarize
+
+
+def test_second_call_waits_when_only_ambulance_is_busy():
+    matrix = np.array([[0, 5], [5, 0]], dtype=float)
+    ems = [
+        Emergency(time=0, node=1, service_time=10),
+        Emergency(time=1, node=1, service_time=10),
+    ]
+    result = simulate(matrix, [0], ems)
+    # 1st: travel 5, busy until 0 + 5 + 10 = 15
+    # 2nd: arrives at 1, waits until 15 (14 min), then travels 5
+    assert result.waits == [0, 14]
+    assert result.response_times == [5, 19]
+
+
+def test_second_ambulance_takes_over_when_first_is_busy():
+    matrix = np.array([[0, 1, 2], [1, 0, 1], [2, 1, 0]], dtype=float)
+    ems = [
+        Emergency(time=0, node=0, service_time=10),
+        Emergency(time=1, node=0, service_time=10),
+    ]
+    result = simulate(matrix, [0, 2], ems)
+    # 1st: ambulance at node 0 is right there (0 min)
+    # 2nd: that one is busy, so the ambulance at node 2 goes (2 min)
+    assert result.response_times == [0, 2]
+
+
+def test_summarize():
+    result = SimResult(response_times=[2, 4, 10, 12], waits=[0, 0, 3, 5])
+    s = summarize(result, threshold=8)
+    assert s["avg_response"] == 7
+    assert s["pct_within"] == 50
+    assert s["pct_delayed"] == 50
